@@ -1,20 +1,20 @@
+import math
 from torch import nn
 
-from models.embedding.positional_encoding import PositionalEncoding
-from models.embedding.token_embeddings import TokenEmbedding
+from .positional_encoding import PositionalEncoding
+from .token_embeddings import TokenEmbedding
 
 
 class TransformerEmbedding(nn.Module):
-    def __init__(self, vocab_size, d_model, max_len, drop_prob, device):
-            super(TransformerEmbedding, self).__init__()
-            self.tok_emb = TokenEmbedding(vocab_size, d_model)
-            self.pos_emb = PositionalEncoding(d_model, max_len, device)
-            self.drop_out = nn.Dropout(p=drop_prob)
+    def __init__(self, vocab_size, d_model, max_len, drop_prob, device=None, padding_idx=1):
+        super(TransformerEmbedding, self).__init__()
+        self.tok_emb = TokenEmbedding(vocab_size, d_model, padding_idx=padding_idx)
+        self.pos_emb = PositionalEncoding(d_model, max_len=max_len, dropout=drop_prob)
+        self.scale = math.sqrt(d_model)
 
     def forward(self, x):
-        tok_emb = self.tok_emb(x)
-        pos_emb = self.pos_emb(x)
-        return self.drop_out(tok_emb + pos_emb)
+        tok_emb = self.tok_emb(x) * self.scale
+        return self.pos_emb(tok_emb)
 
 
         

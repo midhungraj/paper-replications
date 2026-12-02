@@ -18,9 +18,9 @@ class ScaledDotProductAttension(nn.Module):
         )  # torch.sqrt() also works fine!, i just using math.sqrt....]
 
         if mask is not None:
-            scores = scores.masked_filled(mask, float("-inf"))
+            scores = scores.masked_fill(mask == 0, float("-inf"))
 
-        weights = torch.softmax(scores, dim=1)
+        weights = torch.softmax(scores, dim=-1)
 
         output = weights @ V
 
@@ -28,8 +28,9 @@ class ScaledDotProductAttension(nn.Module):
 
 
 class MultiHeadAttension(nn.Module):
-    def __inti__(self, d_model, n_head):
+    def __init__(self, d_model, n_head):
         super().__init__()
+        assert d_model % n_head == 0, "d_model must be divisible by n_head"
         self.n_head = n_head
         self.attension = ScaledDotProductAttension()
         self.w_q = nn.Linear(d_model, d_model)
@@ -42,7 +43,7 @@ class MultiHeadAttension(nn.Module):
 
         q, k, v = self.split(q), self.split(k), self.split(v)
 
-        out, attention = self.attension(q, k, v)
+        out, attention = self.attension(q, k, v, mask=mask)
 
         out = self.concat(out)
         out = self.w_concat(out)

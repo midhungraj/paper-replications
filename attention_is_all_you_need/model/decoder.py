@@ -1,10 +1,10 @@
 import torch.nn as nn
 
-from attention import MultiHeadAttension
-from feed_forward import PositionWiseFeedForaward
-from layer_norm import LayerNorm
+from .attention import MultiHeadAttension
+from .feed_forward import PositionWiseFeedForaward
+from .layer_norm import LayerNorm
 
-from transformer_embedding import TransformerEmbedding
+from .transformer_embedding import TransformerEmbedding
 
 class DecoderLayer(nn.Module):
     def __init__(self, d_model, ffn_hidden, n_head, drop_prob):
@@ -30,7 +30,7 @@ class DecoderLayer(nn.Module):
 
         if enc is not None:
             _x = x
-            x = self.enc_dec_attension(Q=x, K=enc, V=enc)
+            x = self.enc_dec_attension(Q=x, K=enc, V=enc, mask=src_mask)
 
             x = self.drop_out2(x)
             x = self.norm2(x + _x)
@@ -44,13 +44,14 @@ class DecoderLayer(nn.Module):
 
 
 class Decoder(nn.Module):
-    def __init__(self, dec_voc_size, max_len, d_model, ffn_hidden, n_head, n_layers, drop_prob, device):
+    def __init__(self, dec_voc_size, max_len, d_model, ffn_hidden, n_head, n_layers, drop_prob, device, padding_idx=1):
         super().__init__()
         self.emb = TransformerEmbedding(d_model=d_model,
                                         drop_prob=drop_prob,
                                         max_len=max_len,
                                         vocab_size=dec_voc_size,
-                                        device=device)
+                                        device=device,
+                                        padding_idx=padding_idx)
 
         self.layers = nn.ModuleList([DecoderLayer(d_model=d_model,
                                                   ffn_hidden=ffn_hidden,

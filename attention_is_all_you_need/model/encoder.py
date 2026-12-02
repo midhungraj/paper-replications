@@ -1,10 +1,10 @@
 import torch.nn as nn
 
-from attention import MultiHeadAttension
-from feed_forward import PositionWiseFeedForaward
-from layer_norm import LayerNorm
+from .attention import MultiHeadAttension
+from .feed_forward import PositionWiseFeedForaward
+from .layer_norm import LayerNorm
 
-from transformer_embedding import TransformerEmbedding
+from .transformer_embedding import TransformerEmbedding
 
 
 class EncoderLayer(nn.Module):
@@ -34,19 +34,21 @@ class EncoderLayer(nn.Module):
         
 
 class Encoder(nn.Module):
-    def __init__(self, enc_voc_size, max_len, d_model, ffn_hidden, n_head, n_layers, drop_prob, device):
+    def __init__(self, enc_voc_size, max_len, d_model, ffn_hidden, n_head, n_layers, drop_prob, device, padding_idx=1):
         super().__init__()
         self.emb = TransformerEmbedding(d_model=d_model,
                                         max_len=max_len,
                                         vocab_size=enc_voc_size,
                                         drop_prob=drop_prob,
-                                        device=device
+                                        device=device,
+                                        padding_idx=padding_idx
         )
 
-        self.layers = nn.Modulelist([EncoderLayer(d_model=d_model,
-                                                ffn_hidden=ffn_hidden,
-                                                n_head=n_head,
-                                                drop_prob=drop_prob)]
+        self.layers = nn.ModuleList([EncoderLayer(d_model=d_model,
+                                                  ffn_hidden=ffn_hidden,
+                                                  n_head=n_head,
+                                                  drop_prob=drop_prob)
+                                     for _ in range(n_layers)]
         )
 
     def forward(self, x, src_mask):
